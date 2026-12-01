@@ -266,11 +266,15 @@ GS_bin2b58(char *b58, size_t *b58sz, uint8_t *src, size_t binsz)
 static char *
 bin2hex(char *dst, size_t dsz, const void *src, size_t sz, char *hexset)
 {
+	if (src == NULL)
+	{
+		if (dsz > 0)
+			*dst = '\0';
+		return dst;
+	}
+
 	char *end = dst + dsz;
 	char *dst_orig = dst;
-
-	if (src == NULL)
-		sz = 0;
 	uint8_t *s = (uint8_t *)src;
 	uint8_t *e = s + sz;
 
