@@ -97,11 +97,16 @@ jobs:
           prepare: |
             pkg install -y curl automake autoconf gcc
           run: |
-            curl -SsfL https://www.openssl.org/source/openssl-${OPENSSL_VER:-1.1.1w}.tar.gz | tar -xzf - -C /tmp/
-            ( cd /tmp/openssl-${OPENSSL_VER:-1.1.1w} && \
+            openssl_ver=${OPENSSL_VER:-1.1.1w}
+            openssl_tag=$(printf '%s' "$openssl_ver" | tr . _)
+            openssl_dir="/tmp/openssl-${openssl_ver}"
+            curl -SsfL "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/OpenSSL_${openssl_tag}" -o "${openssl_dir}.tar.gz" || exit 1
+            mkdir -p "$openssl_dir" || exit 1
+            tar -xzf "${openssl_dir}.tar.gz" -C "$openssl_dir" --strip-components=1 || exit 1
+            ( cd "$openssl_dir" && \
             ./Configure --prefix=/opt no-tests no-dso no-threads no-shared BSD-generic64 && \
             make install_sw )
-            rm -rf rm -rf /tmp/openssl-${OPENSSL_VER:-1.1.1w} /opt/bin/openssl /opt/bin/c_rehash
+            rm -rf "$openssl_dir" "${openssl_dir}.tar.gz" /opt/bin/openssl /opt/bin/c_rehash
             ./bootstrap
             ./configure --enable-static --prefix=/opt --enable-stealth
             make all
