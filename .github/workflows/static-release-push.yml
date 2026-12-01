@@ -236,6 +236,8 @@ jobs:
       image: muslcc/x86_64:${{ matrix.cc }}
       options: --user root
     steps:
+      - name: Upgrade musl for the Actions Node runtime
+        run: apk add --no-cache --repository https://dl-cdn.alpinelinux.org/alpine/v3.22/main "musl>=1.2.5"
       - uses: actions/checkout@v3
 
       - name: Add build dependencies
