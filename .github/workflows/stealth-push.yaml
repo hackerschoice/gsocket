@@ -22,9 +22,9 @@ jobs:
           strip tools/gs-netcat
           mv tools/gs-netcat tools/gs-netcat_mini-macOS-x86_64
       - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: gsnc
+          name: gsnc-macOS-x86_64
           path: tools/gs-netcat_mini-macOS-x86_64
 
   # 2024-01-09, throws errors: Job is about to start running on the hosted runner: GitHub Actions 5 (hosted)
@@ -80,9 +80,9 @@ jobs:
             strip tools/gs-netcat
             mv tools/gs-netcat tools/gs-netcat_mini-${{ env.OS }}-x86_64
       - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: gsnc
+          name: gsnc-${{ env.OS }}-x86_64
           path: tools/gs-netcat_mini-${{ env.OS }}-x86_64
 
   FreeBSD:
@@ -109,9 +109,9 @@ jobs:
             strip tools/gs-netcat
             mv tools/gs-netcat tools/gs-netcat_mini-${{ env.OS }}-x86_64
       - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: gsnc
+          name: gsnc-${{ env.OS }}-x86_64
           path: tools/gs-netcat_mini-${{ env.OS }}-x86_64
 
   Linux-Cross-Compile:
@@ -195,9 +195,9 @@ jobs:
           mv tools/gs-netcat tools/gs-netcat_mini-linux-${{ matrix.arch }}
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: gsnc
+          name: gsnc-linux-${{ matrix.arch }}
           path: tools/gs-netcat_mini-linux-${{ matrix.arch }}
 
   deploy:
@@ -206,9 +206,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
-          path: /tmp
+          path: /tmp/gsnc
+          pattern: gsnc-*
+          merge-multiple: true
       
       - name: Deploy to gsocket.io/bin
         env:
@@ -223,4 +225,3 @@ jobs:
           git config --local user.name "GitHub Action"
           git config --local user.email "root@proton.thc.org"
           git add gs-netcat_* && git commit -m "stealth binary" && git push
-
