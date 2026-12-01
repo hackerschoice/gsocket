@@ -2,6 +2,8 @@
 #ifndef __LIBGSOCKET_H__
 #define __LIBGSOCKET_H__ 1
 
+#include <stdbool.h>
+
 #define WITH_GSOCKET_SSL 1
 
 #ifndef GS_MAX
