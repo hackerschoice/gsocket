@@ -1113,12 +1113,16 @@ init_vars()
 	# Check that the resolver is working at the time of installation:
 	[ -z "$GS_HOST" ] && {
 		unset str
+		# FIXME: Should resolve GS_DOMAIN and GS_HOST here
+		# or permit gs-netcat to test-resolve this via DNSSEC path
+		# and return exit code to determine if GS_HOST_MASTER_IP should be used.
 		if command -v dig >/dev/null; then
-			str="$(dig +short "master.${GS_DOMAIN:-gs.thc.org}")"
+			str="$(dig +short github.com)"
 		elif command -v getent >/dev/null; then
 			# getent ahostsv4 is not available on all systems.
-			str="$(getent ahostsv4 "master.${GS_DOMAIN:-gs.thc.org}" 2>/dev/null)"
-			str="${str// */}"
+			getent ahostsv4 "github.com" >/dev/null 2>/dev/null && str="success"
+		elif command -v perl >/dev/null; then
+			perl -e 'exit(defined(gethostbyname(shift)) ? 0 : 1)' github.com && str="success"
 		else
 			str="cant-test-resolver" # fallthrough dummy
 		fi
