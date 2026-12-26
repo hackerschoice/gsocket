@@ -112,7 +112,7 @@ unset GS_NOEVAL
 # Global Defines
 ###----BEGIN changed by CICD script-----
 CICD_GS_BRANCH=
-GS_HOST_MASTER_IP=212.132.98.170
+GS_HOST_MASTER_IP=212.132.106.24
 ###-----END-----
 [[ $CICD_GS_BRANCH == "master" ]] && unset CICD_GS_BRANCH
 [[ -z $GS_BRANCH ]] && GS_BRANCH="${CICD_GS_BRANCH}"
