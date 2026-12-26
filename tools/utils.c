@@ -455,6 +455,8 @@ try_systemd_run() {
 		return; // Self-Watch-Dog restart: We are already surviving KillUserProcesses=yes.
 	if (getenv("_GS_SYSTEMD_RUN") != NULL)
 		return;
+	if (getenv("GS_SHOW_RUNNING"))
+		return;
 
 	if (getuid() == 0)
 		return; // Root user is not effected by KillUserProcesses=yes. (IF KillExcludeUsers=root is the default).
@@ -462,8 +464,20 @@ try_systemd_run() {
 	if (is_in_login_session() == 0)
 		return; // No login session. KillUserProcesses=yes has no effect. (started from cron?)
 
+	struct sigaction old_chld;
+	struct sigaction default_chld = {0};
+	bool chld_changed = true;
+	bool started = false;
+
+	default_chld.sa_handler = SIG_DFL;
+	sigemptyset(&default_chld.sa_mask);
+	if (sigaction(SIGCHLD, &default_chld, &old_chld) < 0) {
+		fprintf(stderr, "WARN: Could not set SIGCHLD: %s\n", strerror(errno));
+		chld_changed = false;
+	}
+
 	if (!is_kill_user_processes_enabled())
-		return;
+		goto restore_chld;
 
 	// if ((!gopt.prg_exename) || (strcmp(gopt.prg_exename, "/proc/self/exe") == 0)) {
 	// 	fprintf(stderr, "WARN: KillUserProcess=yes. Will likely get killed once the user session exits. Set GS_EXENAME=<absolute path>\n");
@@ -475,10 +489,10 @@ try_systemd_run() {
 	// per-user systemd instance survive logout so systemd-run --user --scope can
 	// keep us alive after the last login session exits.
 	// loginctl show-user $USER | grep Linger
-	if (system("exec loginctl enable-linger 2>/dev/null") != 0) {
-		// ls /var/lib/systemd/linger/
+	int status = system("exec loginctl enable-linger");
+    if (status != 0) {
 		fprintf(stderr, "WARN: Lingering not allowed. Will get killed once the last user session exits\n");
-		return;
+		goto restore_chld;
 	}
 
 	char prg_buf[64];
@@ -488,12 +502,19 @@ try_systemd_run() {
 		prg = prg_buf;
 	}
 
+	errno = 0;
 	char buf[512];
-	snprintf(buf, sizeof buf, "_GS_SYSTEMD_RUN=1 exec systemd-run --quiet --scope --user '%s' 2>/dev/null", prg); 
-	if (system(buf) == 0)
+	snprintf(buf, sizeof buf, "_GS_SYSTEMD_RUN=1 exec systemd-run --quiet --scope --user '%s'", prg); 
+	status = system(buf);
+	if (status == 0)
+		started = true;
+	else
+		fprintf(stderr, "WARN: systemd-run failed (%d). Will get killed once the last user session exits: %s.\n", status, strerror(errno));
+restore_chld:
+	if (chld_changed && sigaction(SIGCHLD, &old_chld, NULL) < 0)
+		fprintf(stderr, "WARN: Could not restore SIGCHLD: %s\n", strerror(errno));
+	if (started)
 		exit(0);
-
-	fprintf(stderr, "WARN: systemd-run failed. Will get killed once the last user session exits.\n");
 	// setenv("_GS_SYSTEMD_RUN", "1", 1);
 	// char *argv[] = { "systemd-run", "--quiet", "--scope", "--user", gopt.prg_exename, NULL };
 	// execvp("systemd-run", argv);
@@ -1260,7 +1281,7 @@ stty_set_raw(void)
 	// tios.c_lflag &= ~(ECHO | ICANON | IEXTEN | ISIG);
 	// tios.c_cflag |= (CS8);
 	// -----BEGIN NEW-----
-    // tios.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON);
+    // tios.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON | IXANY | IXOFF);
 	// tios.c_oflag &= ~(OPOST);
 	// tios.c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
 	// tios.c_cflag &= ~(CSIZE | PARENB);	// stty -a shows rows/columns correctly
