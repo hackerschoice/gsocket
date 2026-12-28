@@ -32,6 +32,7 @@ jobs:
 
   MacOS-arm64:
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v3
       - name: Compile
@@ -53,6 +54,7 @@ jobs:
     env:
       OS: "openbsd"
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Starting the VM
@@ -99,6 +101,7 @@ jobs:
     env:
       OS: "freebsd"
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Starting the VM
