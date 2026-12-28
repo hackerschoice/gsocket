@@ -242,6 +242,11 @@ jobs:
 
   deploy:
     needs: [Linux-Cross-Compile, MacOS-arm64, OpenBSD, FreeBSD]
+    if: >-
+      ${{
+        !cancelled() &&
+        needs['Linux-Cross-Compile'].result == 'success'
+      }}
     name: Deploy to gsocket.io
     runs-on: ubuntu-latest
     steps:
